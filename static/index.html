@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dellivery | NDR Rescue</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#17212b;background:#f4f7f8}
+*{box-sizing:border-box}body{margin:0}.top{background:#102a43;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:20px;font-weight:750}.tag{font-size:12px;color:#c8d7e3}.wrap{max-width:1100px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:300px 1fr;gap:20px}
+.panel{background:white;border:1px solid #e2e8ee;border-radius:16px;padding:18px;box-shadow:0 5px 20px #17324d0b}
+h2{font-size:17px;margin:0 0 14px}.order{background:#f3f7fa;border-radius:12px;padding:13px;margin:10px 0;font-size:13px;line-height:1.7}
+.pill{display:inline-block;background:#fff0d9;color:#915900;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:700}
+.chat{height:510px;display:flex;flex-direction:column}.chathead{border-bottom:1px solid #edf0f2;padding-bottom:12px;display:flex;justify-content:space-between}
+.messages{flex:1;overflow:auto;padding:18px 4px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:82%;padding:11px 14px;border-radius:14px;white-space:pre-wrap;font-size:14px;line-height:1.45}
+.bot{background:#edf3f6;align-self:flex-start;border-bottom-left-radius:4px}.user{background:#d8f5e5;align-self:flex-end;border-bottom-right-radius:4px}
+.composer{display:flex;gap:9px;border-top:1px solid #edf0f2;padding-top:13px}
+input{flex:1;border:1px solid #d8e0e6;border-radius:10px;padding:12px;font-size:14px;min-width:0}
+button{border:0;background:#087e5b;color:white;border-radius:10px;padding:0 18px;font-weight:700;cursor:pointer}button:disabled{opacity:.5}
+.small{font-size:12px;color:#647786;line-height:1.5}.actions{margin-top:12px}.secondary{background:#e8eef2;color:#203746;padding:9px 12px}
+@media(max-width:750px){.wrap{grid-template-columns:1fr}.chat{height:560px}}
+</style>
+</head>
+<body>
+<header class="top"><div><div class="brand">Dellivery <span style="color:#55d6a6">NDR Rescue</span></div><div class="tag">AI-assisted delivery recovery demo</div></div><div class="tag">LOCAL DEMO</div></header>
+<main class="wrap">
+<aside class="panel">
+<h2>Failed delivery</h2>
+<div class="order" id="orderCard">Loading order…</div>
+<p class="small">This demo uses a mock transport system and a local sample order. No real delivery is booked.</p>
+<div class="actions"><button class="secondary" onclick="resetDemo()">Reset demo order</button></div>
+<hr style="border:0;border-top:1px solid #edf0f2;margin:18px 0">
+<h2>Try a scenario</h2>
+<p class="small">“Please deliver tomorrow evening”</p>
+<p class="small">“My address is wrong”</p>
+<p class="small">“I never ordered this”</p>
+<p class="small">“कल सुबह भेज देना”</p>
+</aside>
+<section class="panel chat">
+<div class="chathead"><div><b>Delivery Support Assistant</b><div class="small">Order DL101 · Rahul</div></div><span class="pill">NDR OPEN</span></div>
+<div class="messages" id="messages"><div class="bubble bot">Hi Rahul! Your order DL101 could not be delivered because you were unavailable. Would you like us to attempt delivery again?</div></div>
+<div class="composer"><input id="message" placeholder="Type a message…" onkeydown="if(event.key==='Enter')send()"><button id="send" onclick="send()">Send</button></div>
+<div class="small" id="status">Demo mode. Add an OpenAI key in .env to enable live AI responses.</div>
+</section>
+</main>
+<script>
+const messages=document.getElementById('messages');
+function bubble(text,who){const d=document.createElement('div');d.className='bubble '+who;d.textContent=text;messages.appendChild(d);messages.scrollTop=messages.scrollHeight;}
+async function refreshOrder(){try{const r=await fetch('/api/orders/DL101');const o=await r.json();document.getElementById('orderCard').innerHTML=
+`<b>${o.order_id}</b><br>Customer: ${o.customer_name}<br>Phone: ${o.phone}<br>Reason: ${o.ndr_reason}<br>Address: ${o.address}<br>Status: <b>${o.status}</b><br>Requested slot: ${o.requested_slot||'—'}<br>Address for review: ${o.pending_address||'—'}`;}catch(e){document.getElementById('orderCard').textContent='Could not load order';}}
+async function send(){const input=document.getElementById('message'),btn=document.getElementById('send');const message=input.value.trim();if(!message)return;input.value='';bubble(message,'user');btn.disabled=true;document.getElementById('status').textContent='Assistant is thinking…';try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:'DL101',message})});const data=await r.json();if(!r.ok)throw new Error(data.detail||'Request failed');bubble(data.reply,'bot');document.getElementById('status').textContent=`Intent: ${data.intent} · AI mode: ${data.ai_mode} · TMS updated: ${data.action.updated?'Yes':'No'}`;await refreshOrder();}catch(e){bubble('Sorry, something went wrong: '+e.message,'bot');document.getElementById('status').textContent='Request failed';}finally{btn.disabled=false;input.focus();}}
+async function resetDemo(){await fetch('/api/demo/seed',{method:'POST'});messages.innerHTML='';bubble('Hi Rahul! Your order DL101 could not be delivered because you were unavailable. Would you like us to attempt delivery again?','bot');await refreshOrder();document.getElementById('status').textContent='Demo order reset.';}
+refreshOrder();
+</script>
+</body></html>
